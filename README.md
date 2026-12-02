@@ -11,7 +11,7 @@ This is the accompanying GitHub repository of the paper "M/EEG-fMRI fusion using
 
 
 
-## 🗂️ Datasets
+## Datasets
 
 * **Natural Scenes Dataset (NSD).** [NSD](https://doi.org/10.1038/s41593-021-00962-x) consists of 7T fMRI responses of 8 participants, each viewing up to 10,000 natural scene images from the COCO database. Here it is paired with EEG responses to the NSD images. The NSD EEG data is not yet publicly available, and will be released together with its dedicated data paper.
 * **THINGS.** [THINGS-data](https://doi.org/10.7554/eLife.82580) is a multimodal collection of large-scale datasets of responses to images of objects from the THINGS database. Here we use its MEG (4 participants) and 3T fMRI (3 participants) datasets, through the 8,640 training images and 100 test images shared by both.
@@ -19,7 +19,7 @@ This is the accompanying GitHub repository of the paper "M/EEG-fMRI fusion using
 
 
 
-## 🔬 Analyses
+## Analyses
 
 All analyses follow the same generic structure across datasets.
 
@@ -37,24 +37,24 @@ All analyses follow the same generic structure across datasets.
 
 
 
-## 🚀 Fusion tutorial
+## Fusion tutorial
 
-Through [this interactive Colab tutorial](https://colab.research.google.com/drive/1armXrKWxQnwzQQR7kD8rxRkT8MfM0SX9#scrollTo=ab41fa17) in Python, you will learn how to run the encoding-based and RSA-based fusion analyses on the THINGS MEG and fMRI data, restricted to three ROIs (V1, V4, IT) of one fMRI participant.
+Through [this interactive Colab tutorial](https://colab.research.google.com/drive/1XmdvhOleJjlCXNguB62yYeNdnZvn6D9h) in Python, you will learn how to run the encoding-based and RSA-based fusion analyses on the THINGS MEG and fMRI data, restricted to three ROIs (V1, V4, IT) of one fMRI participant.
 
 
 
-## ♻️ Reproducibility
+## Reproducibility
 
 This repository contains code to reproduce all of the paper results.
 
 
 
-### ⚙️ Installation
+### Installation
 
 To run the code, you first need to install the libraries in the [requirements.txt](<REPO_LINK>/blob/main/requirements.txt) file within an Anaconda environment. 
 
 
-### 📦 Code description
+### Code description
 
 The code is organized in one folder per dataset. Within each folder, scripts are numbered by analysis stage: data preparation first, then the encoding-based and RSA-based fusion analyses, each with separate compute and plotting scripts.
 
@@ -64,13 +64,13 @@ The code is organized in one folder per dataset. Within each folder, scripts are
 
 
 
-## ❗ Issues
+## Issues
 
 If you experience problems with the code, or for any other questions, please address your enquiries to jeffreywilliamw8@gmail.com..
 
 
 
-## 📜 Citation
+## Citation
 
 If you use any of our code, please cite:
 
