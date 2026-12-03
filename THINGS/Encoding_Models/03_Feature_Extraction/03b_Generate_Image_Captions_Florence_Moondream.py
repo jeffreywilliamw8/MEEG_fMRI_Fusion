@@ -143,7 +143,7 @@ def florence_samples(image, n):
 
 def moondream_sample(image):
     """One sampled Moondream2 short caption."""
-    # 'variant' must be present: this Moondream revision reads settings["variant"] directly
+    # 'variant' must be present: Moondream reads settings["variant"] directly
     settings = {"temperature": TEMPERATURE, "top_p": TOP_P, "max_tokens": MAX_NEW_TOKENS,
                 "variant": None}
     with torch.inference_mode():

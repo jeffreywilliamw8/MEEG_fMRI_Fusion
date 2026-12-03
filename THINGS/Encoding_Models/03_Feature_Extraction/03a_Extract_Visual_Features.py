@@ -65,8 +65,7 @@ def load_images_berg(stimuli_names, images_dir, img_size):
     """Loads images based on filenames provided by BERG metadata."""
     images_list = []
     for stimulus in tqdm(stimuli_names, desc="Loading Images"):
-        # Note: Depending on your BERG setup, 'stimulus' might be 'concept/image.jpg' 
-        # or just 'image.jpg'. Here we assume standard THINGS structure.
+
         img_path = os.path.join(images_dir, stimulus)
         
         try:
@@ -91,7 +90,6 @@ def cleanup_resources(feature_extractor):
 ###############################################
 
 # --- BERG Initialization ---
-# Assuming these arguments come from your main script/argparse
 BERG_DIR = '/scratch/jeffreykatab/Code/Encoding_Models/brain-encoding-response-generator'
 FMRI_SUBJECT = 1      
 
@@ -101,7 +99,7 @@ metadata_fmri = berg.get_model_metadata(
     subject=FMRI_SUBJECT
 )
 
-# Extract stimulus filenames directly from BERG harmonization logic
+# Extract stimulus filenames
 train_stimuli_names = metadata_fmri['encoding_model']['train_stimuli']
 test_stimuli_names = metadata_fmri['encoding_model']['test_stimuli']
 
