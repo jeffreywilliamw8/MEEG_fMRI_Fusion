@@ -149,7 +149,7 @@ output_data = {
 save_path = os.path.join(SAVE_DIR, f"ViT_B_32_BERG_aligned_{N_PCS}_PCs.npy")
 np.save(save_path, output_data)
 
-print(f"\n[✅] Mission Accomplished. Aligned features saved to {save_path}")
+print(f"Feature extraction complete. Aligned features saved to {save_path}")
 cleanup_resources(feature_extractor)
 
 print(f"Execution complete! Time: {time.time() - start_time:.2f} seconds.")

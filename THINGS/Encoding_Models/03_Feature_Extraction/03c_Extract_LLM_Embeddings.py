@@ -1,109 +1,111 @@
 """
-Extracts language features from THINGS image captions using
-sentence-transformers/all-mpnet-base-v2
+Extracts language features from the THINGS image captions (3 Florence-2-large +
+2 Moondream2 captions per image) using sentence-transformers/all-mpnet-base-v2.
+
+Each caption is embedded, embeddings are averaged across an image's captions
+(3-5 per image), z-scored with training-set statistics, and reduced with PCA
+fitted on the training images only.
+
+The train/test split is taken from the prepared fMRI stimulus lists (not from
+the order of the caption file), so the split is guaranteed to match the
+MEG/fMRI data. Downstream scripts re-order rows by stimulus name anyway.
 """
 
-import json
-import pandas as pd
-import numpy as np
-import time
 import os
+import json
+import time
+import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
 from sklearn.preprocessing import StandardScaler
-from sklearn.decomposition import PCA  # only used if you uncomment the PCA block below
+from sklearn.decomposition import PCA
 
-# Start time
 start_time = time.time()
 
 # --- Configuration ---
 MODEL_NAME = "sentence-transformers/all-mpnet-base-v2"
-JSON_PATH = "/scratch/jeffreykatab/Code/Encoding_Models/THINGS/Images_and_Metadata/image_descriptions_qwen_coco_style.json"
+JSON_PATH = "/home/jeffreykatab/Projects/fusion/THINGS/Encoding_Models/results/image_descriptions_florence_moondream.json"
+FMRI_DICT_PATH = "/scratch/jeffreykatab/Projects/fusion/THINGS/prepared_data/fmri_sub-01.npy"  # train/test stimulus lists
 SAVE_DIR = "/scratch/jeffreykatab/Code/Encoding_Models/THINGS/features/language/image_description_embeddings"
+SAVE_NAME = "language_features_all-mpnet-base-v2_florence_moondream.npy" 
 os.makedirs(SAVE_DIR, exist_ok=True)
 
-N_TRAIN = 8640
-N_TEST = 100
+N_PCS = 250
 BATCH_SIZE = 64
+SEED = 8
 
-#####################################################################
-# 1. Load Data
-#####################################################################
-print("Loading descriptions...")
+# =============================================================================
+# 1. Load captions and the train/test split
+# =============================================================================
+print("Loading captions...")
 with open(JSON_PATH, 'r') as f:
-    descriptions_dict = json.load(f)
+    captions = json.load(f)
 
-all_stims = list(descriptions_dict.keys())
-train_stims, test_stims = all_stims[:N_TRAIN], all_stims[N_TRAIN:]
+fmri_dict = np.load(FMRI_DICT_PATH, allow_pickle=True).item()
+train_stims = list(fmri_dict['train_stimuli'])   # 8640
+test_stims = list(fmri_dict['test_stimuli'])     # 100
+del fmri_dict
 
-#####################################################################
-# 2. Batch Encoding
-#####################################################################
+missing = [s for s in train_stims + test_stims if s not in captions]
+assert not missing, f"{len(missing)} stimuli have no captions, e.g. {missing[:5]}"
+print(f"Train stimuli: {len(train_stims)}, test stimuli: {len(test_stims)}")
+
+# =============================================================================
+# 2. Encode all captions in one batched pass
+# =============================================================================
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Initializing {MODEL_NAME} on {device}...")
-
 model = SentenceTransformer(MODEL_NAME, device=device)
 
-all_descriptions_flat = []
-stim_indices = []
+all_stims = train_stims + test_stims
+flat_captions, owners = [], []
+for i, stim in enumerate(all_stims):
+    flat_captions.extend(captions[stim])
+    owners.extend([i] * len(captions[stim]))
+owners = np.array(owners)
 
-for stim in all_stims:
-    descs = descriptions_dict[stim]
-    all_descriptions_flat.extend(descs)
-    stim_indices.extend([stim] * len(descs))
+print(f"Encoding {len(flat_captions)} captions...")
+flat_embeddings = model.encode(flat_captions, batch_size=BATCH_SIZE,
+                               show_progress_bar=True, convert_to_numpy=True)
 
-print(f"Encoding {len(all_descriptions_flat)} descriptions...")
+# =============================================================================
+# 3. Average embeddings per image (3-5 captions each)
+# =============================================================================
+n_captions = np.bincount(owners, minlength=len(all_stims))
+embeddings = np.zeros((len(all_stims), flat_embeddings.shape[1]), dtype=np.float64)
+np.add.at(embeddings, owners, flat_embeddings)
+embeddings /= n_captions[:, None]
+print(f"Captions per image: min {n_captions.min()}, max {n_captions.max()}, "
+      f"mean {n_captions.mean():.2f}")
 
-embeddings_flat = model.encode(
-    all_descriptions_flat,
-    batch_size=BATCH_SIZE,
-    show_progress_bar=True,
-    convert_to_numpy=True
-)
+X_train_raw = embeddings[:len(train_stims)]
+X_test_raw = embeddings[len(train_stims):]
 
-#####################################################################
-# 3. Create Consensus Embeddings
-#####################################################################
-print("Averaging embeddings per stimulus...")
-embed_df = pd.DataFrame(embeddings_flat)
-embed_df['stimulus'] = stim_indices
-
-# Maintain "Master Order" using sort=False
-consensus_embeddings = embed_df.groupby('stimulus', sort=False).mean()
-consensus_embeddings = consensus_embeddings.reindex(all_stims)
-
-X_train_raw = consensus_embeddings.iloc[:N_TRAIN].values
-X_test_raw = consensus_embeddings.iloc[N_TRAIN:].values
-
-#####################################################################
-# 4. Preprocessing (Z-scoring only -- no PCA needed, see module docstring)
-#####################################################################
-print(f"Z-scoring {X_train_raw.shape[1]}-dim mpnet embeddings (train-set statistics)...")
-
+# =============================================================================
+# 4. Z-score and PCA (both fitted on the training images only)
+# =============================================================================
 scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train_raw)
-X_test_scaled = scaler.transform(X_test_raw)
+X_train = scaler.fit_transform(X_train_raw)
+X_test = scaler.transform(X_test_raw)
 
-# --- Optional: uncomment to also save a PCA-rotated version (768 -> 768,
-# a same-size decorrelating rotation, not a dimensionality reduction --
-# see module docstring) for interface parity with the Qwen3 script's
-# saved keys. ---
-# pca = PCA(n_components=768)
-# X_train_pca = pca.fit_transform(X_train_scaled)
-# X_test_pca = pca.transform(X_test_scaled)
+pca = PCA(n_components=N_PCS, random_state=SEED)
+X_train_pca = pca.fit_transform(X_train).astype(np.float32)
+X_test_pca = pca.transform(X_test).astype(np.float32)
+print(f"PCA: {N_PCS} components explain {pca.explained_variance_ratio_.sum() * 100:.1f}% "
+      f"of the training variance")
 
-#####################################################################
-# 5. Save
-#####################################################################
-save_file = os.path.join(SAVE_DIR, 'language_features_mpnet_base_v2.npy')
+# =============================================================================
+# 5. Save (same keys as the previous language feature file)
+# =============================================================================
+save_file = os.path.join(SAVE_DIR, SAVE_NAME)
 np.save(save_file, {
-    'train_features': X_train_scaled,
-    'test_features': X_test_scaled,
-    # 'pca_train_features': X_train_pca,
-    # 'pca_test_features': X_test_pca,
+    'train_features': X_train.astype(np.float32),        # z-scored, 768-dim
+    'test_features': X_test.astype(np.float32),
+    'pca_train_features': X_train_pca,                    # z-scored + PCA, N_PCS-dim
+    'pca_test_features': X_test_pca,
     'train_stimuli_names': train_stims,
-    'test_stimuli_names': test_stims
+    'test_stimuli_names': test_stims,
+    'n_captions_per_image': dict(zip(all_stims, n_captions.tolist())),
 })
 
-total_time = time.time() - start_time
-print(f"\nSaved to: {save_file}. Time: {total_time:.2f} seconds.")
+print(f"\nSaved to: {save_file}. Time: {time.time() - start_time:.2f} seconds.")
