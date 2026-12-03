@@ -117,8 +117,7 @@ assert llm_coef.shape[0] == n_time, \
     f"were they fit on the same MEG data (same --tmax)?"
 assert vdnn_coef.shape[1] == n_voxels and llm_coef.shape[1] == n_voxels, \
     f"Phase-2 weights cover a different number of voxels ({vdnn_coef.shape[1]} / " \
-    f"{llm_coef.shape[1]}) than this ROI has ({n_voxels}). Did --roi/--ncsnr_threshold " \
-    f"match what SFEF phase 2 was fit with?"
+    f"{llm_coef.shape[1]}) than this ROI has ({n_voxels})."
 
 # =============================================================================
 # Load and align each model's real test-set features to the fMRI master
@@ -148,10 +147,10 @@ print(f"\nVDNN test features: {vdnn_test.shape}  |  LLM test features: {llm_test
 
 assert vdnn_coef.shape[2] == vdnn_test.shape[1], \
     f"VDNN weights expect {vdnn_coef.shape[2]} PCs, loaded test features have " \
-    f"{vdnn_test.shape[1]} -- does --n_pcs match what SFEF phase 2 was fit with?"
+    f"{vdnn_test.shape[1]} "
 assert llm_coef.shape[2] == llm_test.shape[1], \
     f"LLM weights expect {llm_coef.shape[2]} PCs, loaded test features have " \
-    f"{llm_test.shape[1]} -- does --n_pcs match what SFEF phase 2 was fit with?"
+    f"{llm_test.shape[1]} "
 
 # =============================================================================
 # Per-timepoint: predict vdnn_ft_fmri / llm_ft_fmri from the already-fitted

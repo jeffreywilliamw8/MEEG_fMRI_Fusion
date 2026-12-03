@@ -24,7 +24,7 @@ def load_fmri_wb_data(fmri_subject):
     return fmri_dict['fmri_train'], fmri_dict['fmri_test']
 
 
-def load_fmri_roi_data(fmri_subject, roi, ncsnr_threshold):
+def load_fmri_roi_data(fmri_subject, roi, ncsnr_threshold=20.0):
     """
     Load pre-computed THINGS-fMRI responses for one subject, restricted to
     an ROI and further filtered by a noise-ceiling (ncsnr) threshold.
@@ -49,7 +49,7 @@ def load_fmri_roi_data(fmri_subject, roi, ncsnr_threshold):
     noise_ceiling_testset = fmri_dict['noise_ceiling_testset']
     roi_noise_ceilings = noise_ceiling_testset[roi_idx]
 
-    # Dual condition: voxel is in the ROI AND clears the ncsnr threshold.
+    # Dual condition: voxel is in the ROI AND passes the ncsnr threshold.
 
     ncsnr_mask = roi_noise_ceilings >= ncsnr_threshold
     voxel_idx = roi_idx[ncsnr_mask]
@@ -88,7 +88,7 @@ def load_meg_data(tmax=0.6):
     return meg_train, meg_test
 
 
-def get_meg_times(data_dir, tmax=0.6):
+def get_meg_times(data_dir, tmax=0.8):
     """
     Return the MEG time vector (seconds post stimulus onset), truncated to
     tmax
@@ -101,6 +101,7 @@ def get_meg_times(data_dir, tmax=0.6):
             f"pre-computed with ({times.max():.3f}s). Re-run "
             f"THINGS_Precompute_MEG_fMRI_Data.py with a larger --tmax first."
         )
+    np.save(os.path.join(data_dir, 'meg_times.npy'), times[times <= tmax])
     return times[times <= tmax]
 
 
@@ -109,11 +110,7 @@ def fit_predict_correlate_timepoint(t, meg_train, meg_test, fmri_train, fmri_tes
     """
     Fit a RidgeCV MEG-to-fMRI encoding model at one timepoint, predict the
     test fMRI responses, and correlate against the actual test fMRI
-    responses. Used as the joblib-parallelized worker in both
-    THINGS_Whole_Brain_Encoding_Fusion.py and THINGS_ROI_Encoding_Fusion.py -- identical
-    either way, since a RidgeCV model doesn't care how many voxels its
-    targets span.
-
+    responses. 
     threadpool_limits(1) caps BLAS/OpenMP threads inside this worker so
     joblib's process-level parallelism across timepoints doesn't get
     oversubscribed by numpy/scikit-learn's own internal multithreading.
@@ -135,10 +132,7 @@ def fit_predict_correlate_timepoint(t, meg_train, meg_test, fmri_train, fmri_tes
         Numerical-stability constant for standard deviations.
     return_weights : bool, default False
         If True, also return the fitted RidgeCV weights (coef_, intercept_)
-        for this timepoint. Off by default (whole-brain runs don't need
-        this and it's a lot of extra data to carry back through joblib);
-        THINGS_ROI_Encoding_Fusion.py turns it on since ROI voxel counts are small
-        enough that saving weights per timepoint is cheap.
+        for this timepoint.
 
     Returns
     -------
@@ -158,8 +152,7 @@ def fit_predict_correlate_timepoint(t, meg_train, meg_test, fmri_train, fmri_tes
         t_fmri = meg_test[:, :, t] @ meg2fmri.coef_.T + meg2fmri.intercept_
 
         # Center/normalize, then correlate via the elementwise z-scored
-        # product-and-mean trick (== diag(A.T @ B) / n_test, but without
-        # forming the unused off-diagonal terms).
+        # product-and-mean trick (== diag(A.T @ B) / n_test
         t_fmri_z = (t_fmri - t_fmri.mean(0)) / (t_fmri.std(0) + eps)
         corr_t = (t_fmri_z * fmri_test_z).mean(axis=0)
 
