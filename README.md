@@ -26,18 +26,17 @@ All analyses follow the same generic structure across datasets.
 ### Encoding-based fusion
 * **Data preparation:** Preparing the preprocessed data into a proper format for downstream analyses.
 * **M/EEG-to-fMRI encoding fusion:** At each M/EEG time point, a ridge regression predicts fMRI responses from M/EEG sensor patterns, and the predicted and actual test fMRI responses are correlated. This gives a fusion time course for every fMRI vertex/voxel, analyzed at the ROI and whole-brain level.
-* **Stimulus feature encoding fusion (SFEF):** Adds a model of the stimuli, to reveal the representational format of the brain responses captured by M/EEG and fMRI. In phase 1, M/EEG-to-fMRI encoding models are trained on one half of the training data. In phase 2, they are applied to the M/EEG responses of the other half to obtain time-resolved predicted fMRI (t-fMRI), and a second encoding model predicts the t-fMRI from stimulus features, evaluated on the actual test fMRI. The results are averaged over both assignments of the two halves. Stimulus features include layerwise deep neural network activations (AlexNet for images, r3d_18 for videos), and vision (VDNN) and language (LLM) model features.
-* **Unique VDNN vs LLM contributions:** Partial correlation between the actual test fMRI and the VDNN-based (or LLM-based) SFEF prediction, controlling for the other model's prediction.
+* **M/EEG-fMRI-DNN fusion:** A 2-phase analysis that adds a model of the stimuli, to reveal the representational format of the brain responses captured by M/EEG and fMRI. In phase 1, M/EEG-to-fMRI encoding models are trained on one half of the training data. In phase 2, they are applied to the M/EEG responses of the other half to obtain time-resolved predicted fMRI, and a second encoding model predicts the M/EEG-predicted fMRI from stimulus features, evaluated on the measured test fMRI. The results are averaged over both assignments of the two halves. We apply this method in 2 scenarios:
+  * To analyze the neural representation of visual features at varying levels of complexity, operationalized by activations from 8 individual AlexNet layers.
+  * To analyze the neural representation of essentially visual vs essentially semantic features, by determining the respective unique contribution of a vision DNN (ViTb/32) and of a Large Language Model (all-mpnet-base-v2) in predicting brain responses.
 
 ### RSA-based fusion
 
 * **RSA fusion:** At each M/EEG time point, the M/EEG RDM is correlated (Spearman) with the fMRI RDM of an ROI or of a searchlight neighbourhood around every vertex/voxel. M/EEG RDMs are computed per participant and then averaged, using Pearson correlation distance, cross-validated Mahalanobis distance (crossnobis), or pairwise decoding accuracy.
-* **Commonality analysis:** The variance of the fMRI RDM explained jointly by the M/EEG RDM and a model RDM, computed layerwise for AlexNet.
-* **VDNN vs LLM variance partitioning:** Commonality analysis after regressing out the other model's RDM, isolating the variance shared by M/EEG and fMRI that is uniquely explained by the VDNN or by the LLM.
+* **M/EEG-fMRI-DNN fusion:** A commonality analysis method that measures the variance of the fMRI RDM explained jointly by the M/EEG RDM and a DNN RDM. As with encoding-based analyses, we applied to method to layer-wise AlexNet features and determined the unique contribution of the vision DNN and of the LLM.
 
 
-
-## Fusion tutorial
+## Fusion tutorial notebook
 
 Through [this interactive Colab tutorial](https://colab.research.google.com/drive/1XmdvhOleJjlCXNguB62yYeNdnZvn6D9h) in Python, you will learn how to run the encoding-based and RSA-based fusion analyses on the THINGS MEG and fMRI data, restricted to three ROIs (V1, V4, IT) of one fMRI participant.
 
@@ -66,7 +65,7 @@ The code is organized in one folder per dataset. Within each folder, scripts are
 
 ## Issues
 
-If you experience problems with the code, or for any other questions, please address your enquiries to jeffreywilliamw8@gmail.com..
+If you experience problems with the code, or for any other questions, please address your enquiries to Jeffrey at jeffreywilliamw8@gmail.com.
 
 
 
