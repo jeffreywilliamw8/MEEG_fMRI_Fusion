@@ -28,7 +28,7 @@ All analyses follow the same generic structure across datasets.
 * **M/EEG-to-fMRI encoding fusion:** At each M/EEG time point, a ridge regression predicts fMRI responses from M/EEG sensor patterns, and the predicted and actual test fMRI responses are correlated. This gives a fusion time course for every fMRI vertex/voxel, analyzed at the ROI and whole-brain level.
 * **M/EEG-fMRI-DNN fusion:** A 2-phase analysis that adds a model of the stimuli, to reveal the representational format of the brain responses captured by M/EEG and fMRI. In phase 1, M/EEG-to-fMRI encoding models are trained on one half of the training data. In phase 2, they are applied to the M/EEG responses of the other half to obtain time-resolved predicted fMRI, and a second encoding model predicts the M/EEG-predicted fMRI from stimulus features, evaluated on the measured test fMRI. The results are averaged over both assignments of the two halves. We apply this method in 2 scenarios:
   * To analyze the neural representation of visual features at varying levels of complexity, operationalized by activations from 8 individual AlexNet layers.
-  * To analyze the neural representation of essentially visual vs essentially semantic features, by determining the respective unique contribution of a vision DNN (ViTb/32) and of a Large Language Model (all-mpnet-base-v2) in predicting brain responses.
+  * To analyze the neural representation of essentially visual vs essentially semantic features, by determining the respective unique contributionS of a vision DNN (ViTb/32) and of a Large Language Model (all-mpnet-base-v2) in predicting brain responses.
 
 ### RSA-based fusion
 
